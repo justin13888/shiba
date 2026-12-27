@@ -66,5 +66,5 @@ git-cliff --unreleased        # preview the pending section
 4. **Publish** — `release.yml` renders the tag's notes with git-cliff and creates the
    GitHub release.
 
-> The release PR is created with `GITHUB_TOKEN`, so it does not itself trigger other
-> workflows; re-run CI on it manually if you want checks before merging.
+> A GitHub App (the `RELEASE_APP_CLIENT_ID` variable and the `RELEASE_APP_PRIVATE_KEY`
+> secret) opens the release PR, so CI runs on it like on any other PR.
