@@ -12,8 +12,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
 
 concurrency:
   group: release-pr
@@ -26,8 +25,17 @@ jobs:
   release-pr:
     runs-on: ubuntu-latest
     # Skip the run triggered by the release PR's own merge commit.
-    if: github.event_name == 'workflow_dispatch' || !startsWith(github.event.head_commit.message, 'chore(release):')
+    if: vars.RELEASE_APP_CLIENT_ID != '' && (github.event_name == 'workflow_dispatch' || !startsWith(github.event.head_commit.message, 'chore(release):'))
     steps:
+      # The release app opens the pull request: one opened with GITHUB_TOKEN would not start CI.
+      - name: Get a token for the release app
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        id: app
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0 # full history + tags for convco/git-cliff
@@ -64,6 +72,7 @@ jobs:
         if: steps.version.outputs.release == 'true'
         uses: peter-evans/create-pull-request@v7
         with:
+          token: ${{ steps.app.outputs.token }}
           branch: release/next
           base: master
           title: "chore(release): v${{ steps.version.outputs.next }}"
